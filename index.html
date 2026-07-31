@@ -294,14 +294,9 @@
       background: rgba(232, 244, 252, 0.22);
     }
 
-    #sites-btn[data-mode="sites"] {
+    #sites-btn[data-mode="on"] {
       color: #f0d78c;
       background: rgba(240, 215, 140, 0.2);
-    }
-
-    #sites-btn[data-mode="all"] {
-      color: #8fd4a8;
-      background: rgba(107, 191, 138, 0.24);
     }
 
     body.is-red-mode .vision-btn {
@@ -1422,7 +1417,7 @@
           type="button"
           class="vision-btn"
           id="sites-btn"
-          title="Show mission sites: Sites, then All"
+          title="Show mission landing sites (tap again to hide)"
           aria-pressed="false"
           data-mode="off"
         >
@@ -1539,7 +1534,7 @@
   <script src="astronomy.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script type="module">
-    import { createMarsGlobe } from "./mars.js?v=70";
+    import { createMarsGlobe } from "./mars.js?v=71";
 
     const STORAGE_KEY = "supermars-loc-v1";
     /** Earth–Mars synodic period (days) — conjunction→conjunction / opposition spacing ~26 mo */
@@ -2215,7 +2210,7 @@
     const missionMeta = document.getElementById("mission-meta");
     const missionBlurb = document.getElementById("mission-blurb");
     const missionClose = document.getElementById("mission-close");
-    let sitesMode = "off"; // "off" | "sites" | "all"
+    let sitesMode = "off"; // "off" | "on"
 
     function setRedMode(on) {
       redModeOn = !!on;
@@ -2277,26 +2272,20 @@
     }
 
     function setSitesUI(mode) {
-      sitesMode = mode;
-      sitesBtn.setAttribute("aria-pressed", mode === "off" ? "false" : "true");
-      sitesBtn.dataset.mode = mode;
-      if (mode === "sites") {
-        sitesBtn.textContent = "Sites";
-        sitesBtn.title = "Key sites in gold — tap for All surface sites";
-      } else if (mode === "all") {
-        sitesBtn.textContent = "All";
-        sitesBtn.title = "All catalogued surface sites — tap to hide";
-      } else {
-        sitesBtn.textContent = "Missions";
-        sitesBtn.title = "Show mission sites: Sites, then All";
-        closeMissionSheet();
-      }
+      sitesMode = mode === "on" ? "on" : "off";
+      sitesBtn.setAttribute("aria-pressed", sitesMode === "on" ? "true" : "false");
+      sitesBtn.dataset.mode = sitesMode;
+      sitesBtn.textContent = "Missions";
+      sitesBtn.title =
+        sitesMode === "on"
+          ? "Hide mission landing sites"
+          : "Show mission landing sites (tap again to hide)";
+      if (sitesMode === "off") closeMissionSheet();
     }
 
     sitesBtn.addEventListener("click", (e) => {
       e.preventDefault();
-      const next =
-        sitesMode === "off" ? "sites" : sitesMode === "sites" ? "all" : "off";
+      const next = sitesMode === "off" ? "on" : "off";
       globe.setMissionsMode(next);
       setSitesUI(next);
     });

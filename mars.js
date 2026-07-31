@@ -333,7 +333,7 @@ export function createMarsGlobe(canvas, options = {}) {
   let lastOrbitMs = 0;
   /** Slow spin: one full turn about every 100s — cheap (theta += dt). */
   const ORBIT_RAD_PER_SEC = (2 * Math.PI) / 100;
-  let missionMode = "off"; // "off" | "sites" | "all"
+  let missionMode = "off"; // "off" | "on"
   let missionGroup = null;
   const missionPins = [];
   const raycaster = new THREE.Raycaster();
@@ -564,9 +564,8 @@ export function createMarsGlobe(canvas, options = {}) {
   }
 
   function pinInMode(pin) {
-    if (missionMode === "all") return true;
-    if (missionMode === "sites") return !!pin.userData.mission?.sites;
-    return false;
+    if (missionMode !== "on") return false;
+    return !!pin.userData.mission?.sites;
   }
 
   function updateMissionPinFacing() {
@@ -626,9 +625,9 @@ export function createMarsGlobe(canvas, options = {}) {
     return best;
   }
 
-  /** mode: "off" | "sites" | "all" */
+  /** mode: "off" | "on" — on shows key (sites) pins only */
   function setMissionsMode(mode) {
-    missionMode = mode === "sites" || mode === "all" ? mode : "off";
+    missionMode = mode === "on" || mode === true ? "on" : "off";
     if (missionGroup) missionGroup.visible = missionMode !== "off";
     updateMissionPinFacing();
     return missionMode;
