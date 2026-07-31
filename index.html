@@ -947,23 +947,59 @@
       background: rgba(40, 4, 4, 0.55);
     }
 
-    /* Fact sheet (metric explanations) — same family as Spacexplor */
+    /* Fact sheet outside .loc-bar so full-screen overlay receives taps */
     .fact-sheet {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: #0c1018;
-      color: var(--text);
-      padding: 0;
-      max-width: min(360px, 92vw);
-      width: 92vw;
+      position: fixed;
+      z-index: 20;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(0.75rem, env(safe-area-inset-top))
+        max(0.75rem, env(safe-area-inset-right))
+        max(0.75rem, env(safe-area-inset-bottom))
+        max(0.75rem, env(safe-area-inset-left));
+      background: rgba(0, 0, 0, 0.62);
+      pointer-events: auto;
+      touch-action: manipulation;
     }
 
-    .fact-sheet::backdrop {
-      background: rgba(0, 0, 0, 0.62);
+    .fact-sheet[hidden] {
+      display: none !important;
+    }
+
+    /* Real button behind the card — iOS won't reliably click empty overlay divs */
+    .fact-sheet-scrim {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     .fact-sheet-inner {
+      position: relative;
+      z-index: 1;
+      width: min(360px, 100%);
       padding: 16px 16px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #0c1018;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
     }
 
     .fact-sheet-inner h2 {
@@ -997,7 +1033,7 @@
       touch-action: manipulation;
     }
 
-    body.is-red-mode .fact-sheet {
+    body.is-red-mode .fact-sheet-inner {
       background: #0a0000;
       border-color: #3a0c0c;
     }
@@ -1471,14 +1507,6 @@
       </div>
     </div>
 
-    <dialog class="fact-sheet" id="fact-sheet" aria-labelledby="fact-title">
-      <div class="fact-sheet-inner">
-        <h2 id="fact-title">—</h2>
-        <p id="fact-body">—</p>
-        <button type="button" class="fact-sheet-close" id="fact-close">Close</button>
-      </div>
-    </dialog>
-
     <div class="cycle">
       <div class="cycle-date" id="cycle-date">—</div>
       <div class="cycle-controls">
@@ -1495,6 +1523,16 @@
         </div>
         <button type="button" class="live-btn is-live" id="live-btn" title="Reset to live Mars for now">Live</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Outside .loc-bar: parent pointer-events:none blocks full-screen overlay taps -->
+  <div id="fact-sheet" class="fact-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="fact-title">
+    <button type="button" class="fact-sheet-scrim" id="fact-scrim" aria-label="Dismiss explanation"></button>
+    <div class="fact-sheet-inner">
+      <h2 id="fact-title">—</h2>
+      <p id="fact-body">—</p>
+      <button type="button" class="fact-sheet-close" id="fact-close">Close</button>
     </div>
   </div>
 
@@ -1677,6 +1715,7 @@
     const factTitle = document.getElementById("fact-title");
     const factBody = document.getElementById("fact-body");
     const factClose = document.getElementById("fact-close");
+    const factScrim = document.getElementById("fact-scrim");
 
     function openFactSheet(key) {
       const f = FACTS[key];
@@ -1694,11 +1733,11 @@
       } else {
         factBody.textContent = f.body;
       }
-      if (typeof factSheet.showModal === "function") factSheet.showModal();
+      factSheet.hidden = false;
     }
 
     function closeFactSheet() {
-      if (factSheet && factSheet.open) factSheet.close();
+      if (factSheet) factSheet.hidden = true;
     }
 
     document.querySelectorAll(".m-cell-fact").forEach((btn) => {
@@ -1708,14 +1747,14 @@
       });
     });
 
-    factClose?.addEventListener("click", (e) => {
+    function onFactDismiss(e) {
       e.preventDefault();
+      e.stopPropagation();
       closeFactSheet();
-    });
+    }
 
-    factSheet?.addEventListener("click", (e) => {
-      if (e.target === factSheet) closeFactSheet();
-    });
+    factClose?.addEventListener("click", onFactDismiss);
+    factScrim?.addEventListener("click", onFactDismiss);
 
     let previewMode = false;
     let previewRaf = 0;
@@ -2272,6 +2311,10 @@
 
     window.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
+      if (factSheet && !factSheet.hidden) {
+        closeFactSheet();
+        return;
+      }
       if (!missionSheet.hidden) {
         closeMissionSheet();
         return;
