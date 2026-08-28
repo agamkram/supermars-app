@@ -1586,7 +1586,7 @@
   <script src="astronomy.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script type="module">
-    import { createMarsGlobe } from "./mars.js?v=71";
+    import { createMarsGlobe } from "./mars.js?v=72";
 
     const STORAGE_KEY = "supermars-loc-v1";
     /** Used when GPS/permission unavailable (X in-app browser, denied, etc.) */
@@ -2393,6 +2393,7 @@
         canvas.classList.add("is-ready");
         status.textContent = "";
         status.style.display = "none";
+        startOrbitDefault();
       },
       onQuality() {
         /* quality upgrades stay silent */
@@ -2400,7 +2401,6 @@
       onPhase: showPhase,
       onMissionTap: openMissionSheet,
     });
-    startOrbitDefault();
 
     function applyLocation(lat, lon, source) {
       globe.setObserver(lat, lon);
@@ -2591,8 +2591,10 @@
       applyDefaultLocation();
     }
     goLive();
+    startOrbitDefault();
     requestAnimationFrame(() => {
       goLive();
+      startOrbitDefault();
       requestUserLocation({ force: false });
     });
 
